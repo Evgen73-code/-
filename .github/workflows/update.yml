@@ -1,0 +1,32 @@
+yaml
+name: Update IPTV
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge
+        run: |
+          echo "#EXTM3U" > tv.m3u
+          for b in \
+            "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL0ZyZWUtVFYvSVBUVi9tYXN0ZXIvcGxheWxpc3RzL3BsYXlsaXN0X3VrcmFpbmUubTN1OA==" \
+            "aHR0cHM6Ly9pcHR2LW9yZy5naXRodWIuaW8vaXB0di9jb3VudHJpZXMvdWEubTN1" \
+            "aHR0cHM6Ly9pcHR2LW9yZy5naXRodWIuaW8vaXB0di9sYW5ndWFnZXMvcnVzLm0zdQ==" \
+            "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL0ZyZWUtVFYvSVBUVi9tYXN0ZXIvcGxheWxpc3RzL3BsYXlsaXN0X3J1c3NpYS5tM3U4"
+          do
+            url=$(echo "$b" | base64 -d)
+            curl -sL "$url" | grep -v "^#EXTM3U" >> tv.m3u
+          done
+      - name: Push
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@github.com"
+          git add tv.m3u
+          git commit -m "upd" || exit 0
+          git push
